@@ -1,5 +1,7 @@
 using MongoDB.Driver;
 using TodoPro.Api.Data;
+using TodoPro.Api.Models;
+using TodoPro.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +26,14 @@ builder.Services.AddSingleton<IMongoDatabase>(serviceProvider =>
 
     return client.GetDatabase(mongoSettings.DatabaseName);
 });
+
+builder.Services.AddSingleton<IMongoCollection<Todo>>(sp =>
+{
+    var database = sp.GetRequiredService<IMongoDatabase>();
+    return database.GetCollection<Todo>("todos");
+});
+
+builder.Services.AddScoped<TodoService>();
 
 var app = builder.Build();
 
