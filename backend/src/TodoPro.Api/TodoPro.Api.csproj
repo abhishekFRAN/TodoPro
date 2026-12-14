@@ -10,9 +10,4 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\TodoPro.Application\TodoPro.Application.csproj" />
-    <ProjectReference Include="..\TodoPro.Infrastructure\TodoPro.Infrastructure.csproj" />
-  </ItemGroup>
-
 </Project>
