@@ -1,12 +1,51 @@
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using TodoPro.Api.Data;
 using TodoPro.Api.Models;
 using TodoPro.Api.Services;
+using Microsoft.AspNetCore.Mvc;
+using TodoPro.Api.Common.Responses;
+using TodoPro.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Register controllers
-builder.Services.AddControllers();
+// builder.Services.AddControllers();
+
+builder.Services
+    .AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(x => x.Value?.Errors.Count > 0)
+                .SelectMany(x => x.Value!.Errors)
+                .Select(error =>
+                    string.IsNullOrWhiteSpace(error.ErrorMessage)
+                        ? "Invalid request value."
+                        : error.ErrorMessage)
+                .ToList();
+
+       var response = new ApiResponse<object>
+{
+    Status = false,
+    Message = "Validation failed.",
+    Result = null,
+    Errors = errors.Select(error => new ApiError
+    {
+        Code = "VALIDATION_ERROR",
+        Message = error
+    }).ToList()
+};
+
+return new BadRequestObjectResult(response);
+        };
+    });
+// so iise hoga - Instead of receiving ASP.NET's default validation response, the frontend receives custom response 
+
+
+
 builder.Services.AddOpenApi();
 
 var mongoSettings = builder.Configuration
@@ -37,6 +76,8 @@ builder.Services.AddScoped<TodoService>();
 
 var app = builder.Build();
 
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -49,6 +90,7 @@ if (app.Environment.IsDevelopment())
          );
      });
 }
+
 
 app.UseHttpsRedirection();
 

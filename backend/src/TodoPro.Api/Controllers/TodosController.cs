@@ -4,7 +4,7 @@ using TodoPro.Api.Common.Responses;
 using TodoPro.Api.DTOs;
 using TodoPro.Api.Models;
 using TodoPro.Api.Services;
-
+using MongoDB.Bson;
 namespace TodoPro.Api.Controllers;
 
 [ApiController]
@@ -228,5 +228,12 @@ public class TodosController : ControllerBase
         }
         return response;
     }
+
+
+private static bool IsValidObjectId(string id)
+{
+    return ObjectId.TryParse(id, out _);
+}
+
 
 }
