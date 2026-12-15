@@ -1,4 +1,4 @@
-
+using System.Reflection.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using TodoPro.Api.Common.Responses;
 using TodoPro.Api.DTOs;
@@ -38,21 +38,39 @@ public class TodosController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ApiResponse<List<Todo>>> GetAll()
-    {
-        ApiResponse<List<Todo>> response = new();
+    // public async Task<ApiResponse<List<Todo>>> GetAll()
+    // {
+    //     ApiResponse<List<Todo>> response = new();
 
+    //     try
+    //     {
+    //         response.Result = await _todoService.GetAllAsync();
+    //         response.Status = true;
+    //         response.Message = "Todos fetched successfully.";
+    //     }
+    //     catch (Exception ex)
+    //     {
+    //         response.AddError(ex);
+    //     }
+
+    //     return response;
+    // }
+
+    [HttpGet]
+    public async Task<ApiResponse<PagedResult<Todo>>> GetAll(
+        [FromQuery] TodoQueryParameters parameters)
+    {
+        ApiResponse<PagedResult<Todo>> response = new();
         try
         {
-            response.Result = await _todoService.GetAllAsync();
+            response.Result = await _todoService.GetAllAsync(parameters);
             response.Status = true;
-            response.Message = "Todos fetched successfully.";
+            response.Message = "Todo fetched successfully";
         }
         catch (Exception ex)
         {
             response.AddError(ex);
         }
-
         return response;
     }
 
