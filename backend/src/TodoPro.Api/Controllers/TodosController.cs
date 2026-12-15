@@ -1,11 +1,14 @@
+
 using Microsoft.AspNetCore.Mvc;
+using TodoPro.Api.Common.Responses;
 using TodoPro.Api.DTOs;
+using TodoPro.Api.Models;
 using TodoPro.Api.Services;
 
 namespace TodoPro.Api.Controllers;
 
-[ApiController] // field validation agar nahi hai then status code bhejna iiska kam hai 
-[Route("api/[controller]")]  // 
+[ApiController]
+[Route("api/[controller]")]
 public class TodosController : ControllerBase
 {
     private readonly TodoService _todoService;
@@ -16,58 +19,150 @@ public class TodosController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(CreateTodoRequest request)
+    public async Task<ApiResponse<Todo>> Create(CreateTodoRequest request)
     {
-        var todo = await _todoService.CreateAsync(request);
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = todo.Id },
-            todo
+        ApiResponse<Todo> response = new();
 
-        );
+        try
+        {
+            response.Result = await _todoService.CreateAsync(request);
+            response.Status = true;
+            response.Message = "Todo created successfully.";
+        }
+        catch (Exception ex)
+        {
+            response.AddError(ex);
+        }
+
+        return response;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<ApiResponse<List<Todo>>> GetAll()
     {
-        var todos = _todoService.GetAllAsync();
-        return Ok(todos);
+        ApiResponse<List<Todo>> response = new();
+
+        try
+        {
+            response.Result = await _todoService.GetAllAsync();
+            response.Status = true;
+            response.Message = "Todos fetched successfully.";
+        }
+        catch (Exception ex)
+        {
+            response.AddError(ex);
+        }
+
+        return response;
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<ApiResponse<Todo>> GetById(string id)
     {
-        var todo = await _todoService.GetByIdAsync(id);
-        if (todo is null)
-            return NotFound();
-        return Ok(todo);
+        ApiResponse<Todo> response = new();
+
+        try
+        {
+            var todo = await _todoService.GetByIdAsync(id);
+
+            if (todo is null)
+            {
+                response.AddError("TODO_NOT_FOUND", "Todo not found.");
+                return response;
+            }
+
+            response.Result = todo;
+            response.Status = true;
+            response.Message = "Todo fetched successfully.";
+        }
+        catch (Exception ex)
+        {
+            response.AddError(ex);
+        }
+
+        return response;
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(string id, UpdateTodoRequest request)
+    public async Task<ApiResponse<bool>> Update(
+        string id,
+        UpdateTodoRequest request)
     {
-        var updated = await _todoService.UpdateAsync(id, request);
-        if (!updated)
-            return NotFound();
+        ApiResponse<bool> response = new();
 
-        return NoContent();
+        try
+        {
+            var updated = await _todoService.UpdateAsync(id, request);
+
+            if (!updated)
+            {
+                response.AddError("TODO_NOT_FOUND", "Todo not found.");
+                return response;
+            }
+
+            response.Result = true;
+            response.Status = true;
+            response.Message = "Todo updated successfully.";
+        }
+        catch (Exception ex)
+        {
+            response.AddError(ex);
+        }
+
+        return response;
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<ApiResponse<bool>> Delete(string id)
     {
-        var updated = await _todoService.SoftDeleteAsync(id);
-        if (!updated)
-            return NotFound();
-        return NoContent();
+        ApiResponse<bool> response = new();
+
+        try
+        {
+            var deleted = await _todoService.SoftDeleteAsync(id);
+
+            if (!deleted)
+            {
+                response.AddError("TODO_NOT_FOUND", "Todo not found.");
+                return response;
+            }
+
+            response.Result = true;
+            response.Status = true;
+            response.Message = "Todo moved to trash successfully.";
+        }
+        catch (Exception ex)
+        {
+            response.AddError(ex);
+        }
+
+        return response;
     }
 
     [HttpPatch("{id}/restore")]
-    public async Task<IActionResult> Restore(string id)
+    public async Task<ApiResponse<bool>> Restore(string id)
     {
-        var restore = await _todoService.RestoreAsync(id);
-        if (!restore)
-            return NotFound();
-        return NoContent();
+        ApiResponse<bool> response = new();
+
+        try
+        {
+            var restored = await _todoService.RestoreAsync(id);
+
+            if (!restored)
+            {
+                response.AddError("TODO_NOT_FOUND", "Deleted Todo not found.");
+                return response;
+            }
+
+            response.Result = true;
+            response.Status = true;
+            response.Message = "Todo restored successfully.";
+        }
+        catch (Exception ex)
+        {
+            response.AddError(ex);
+        }
+
+        return response;
     }
 }
