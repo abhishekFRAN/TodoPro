@@ -189,17 +189,44 @@ public class TodosController : ControllerBase
         [FromQuery] TodoQueryParameters parameters)
 
     {
-
+        ApiResponse<PagedResult<Todo>> response = new();
+        try
+        {
+            response.Result = await _todoService.GetTrashAsync(parameters);
+            response.Status = true;
+            response.Message = "Trash Fetched Successfully";
+        }
+        catch(Exception ex)
+        {
+            response.AddError(ex);
+        }
+        return response;
     }
 
-
-
-    [HttpDelete("{id}/permanet")]
-
+    [HttpDelete("{id}/permanent")]
     public async Task<ApiResponse<bool>> PermanentDelete(string id)
     {
-
+        ApiResponse<bool> response = new();
+        try
+        {
+            var delete = await _todoService.PermanentDeleteAsync(id);
+            if(!delete)
+            {
+                response.AddError(
+                    "ToDo Not Found",
+                    "Deleted todo not found in the Trash."
+                );
+                return response;
+            }
+            response.Result = true;
+            response.Status = true;
+            response.Message = "Todo Permanently Deleted.";
+        }
+        catch(Exception ex)
+        {
+            response.AddError(ex);
+        }
+        return response;
     }
-
 
 }
