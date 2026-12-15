@@ -183,4 +183,23 @@ public class TodosController : ControllerBase
 
         return response;
     }
+
+    [HttpGet("trash")]
+    public async Task<ApiResponse<PagedResult<Todo>>> GetTrash(
+        [FromQuery] TodoQueryParameters parameters)
+
+    {
+
+    }
+
+
+
+    [HttpDelete("{id}/permanet")]
+
+    public async Task<ApiResponse<bool>> PermanentDelete(string id)
+    {
+
+    }
+
+
 }

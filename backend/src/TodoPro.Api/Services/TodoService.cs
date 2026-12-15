@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using MongoDB.Driver;
 using TodoPro.Api.DTOs;
 using TodoPro.Api.Models;
@@ -205,6 +206,75 @@ public class TodoService
             HasNextPage = page < totalPages
         };
     }
+
+    public async Task<PagedResult<Todo>> GetTrashAsync(TodoQueryParameters parameters)
+    {
+        var page = Math.Max(parameters.Page, 1);
+        var pageSize = Math.Clamp(parameters.PageSize, 1, 100);
+        const string developmentUserId = "000000000000000000000001";
+
+        var filter = Builders<Todo>.Filter.And(
+       Builders<Todo>.Filter.Eq(x => x.UserId, developmentUserId),
+       Builders<Todo>.Filter.Eq(x => x.IsDeleted, true)
+   );
+        if (!string.IsNullOrWhiteSpace(parameters.Search))
+        {
+            var searchText = System.Text.RegularExpressions.Regex.Escape(
+                parameters.Search.Trim()
+            );
+            var searchFilter = Builders<Todo>.Filter.Or(
+               Builders<Todo>.Filter.Regex(
+                   x => x.Title,
+                   new MongoDB.Bson.BsonRegularExpression(searchText, "i")
+               ),
+               Builders<Todo>.Filter.Regex(
+                   x => x.Description,
+                   new MongoDB.Bson.BsonRegularExpression(searchText, "i")
+               )
+           );
+
+            filter &= searchFilter;
+        }
+
+        var totalRecords = await _todos.CountDocumentsAsync(filter);
+        var totalPages = (int)Math.Ceiling(
+       totalRecords / (double)pageSize
+   );
+        var todos = await _todos
+        .Find(filter)
+        .SortByDescending(x => x.DeletedAt)
+        .Skip((page - 1) * pageSize)
+        .Limit(pageSize)
+        .ToListAsync();
+
+        return new PagedResult<Todo>
+        {
+            Items = todos,
+            TotalRecords = totalRecords,
+            Page = page,
+            PageSize = pageSize,
+            TotalPage = totalPages,
+            HasPreviousPage = page > 1,
+            HasNextPage = page < totalPages
+        };
+
+    }
+
+    public async Task<bool> PermanentDeleteAsync(string id)
+    {
+        const string developmentUserId = "000000000000000000000001";
+
+        var filter = Builders<Todo>.Filter.And(
+            Builders<Todo>.Filter.Eq(x => x.Id, id),
+            Builders<Todo>.Filter.Eq(x => x.UserId, developmentUserId),
+            Builders<Todo>.Filter.Eq(x => x.IsDeleted, true)
+        );
+
+        var result = await _todos.DeleteOneAsync(filter);
+
+        return result.DeletedCount > 0;
+    }
+
 
 
 }
