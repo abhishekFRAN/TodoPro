@@ -6,6 +6,8 @@ using TodoPro.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using TodoPro.Api.Common.Responses;
 using TodoPro.Api.Middleware;
+using Microsoft.AspNetCore.Identity;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,19 +29,19 @@ builder.Services
                         : error.ErrorMessage)
                 .ToList();
 
-       var response = new ApiResponse<object>
-{
-    Status = false,
-    Message = "Validation failed.",
-    Result = null,
-    Errors = errors.Select(error => new ApiError
-    {
-        Code = "VALIDATION_ERROR",
-        Message = error
-    }).ToList()
-};
+            var response = new ApiResponse<object>
+            {
+                Status = false,
+                Message = "Validation failed.",
+                Result = null,
+                Errors = errors.Select(error => new ApiError
+                {
+                    Code = "VALIDATION_ERROR",
+                    Message = error
+                }).ToList()
+            };
 
-return new BadRequestObjectResult(response);
+            return new BadRequestObjectResult(response);
         };
     });
 // so iise hoga - Instead of receiving ASP.NET's default validation response, the frontend receives custom response 
@@ -74,6 +76,38 @@ builder.Services.AddSingleton<IMongoCollection<Todo>>(sp =>
 
 builder.Services.AddScoped<TodoService>();
 
+builder.Services.AddHttpContextAccessor();
+
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+
+builder.Services.AddSingleton<PasswordHasher<AppUser>>();
+
+builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        var jwtKey = builder.Configuration["Jwt:Key"]
+            ?? throw new InvalidOperationException("JWT key is missing.");
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(jwtKey)
+            ),
+
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
 var app = builder.Build();
 
 app.UseMiddleware<GlobalExceptionMiddleware>();
@@ -93,6 +127,8 @@ if (app.Environment.IsDevelopment())
 
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 
