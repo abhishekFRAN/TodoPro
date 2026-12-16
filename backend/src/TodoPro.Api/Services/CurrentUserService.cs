@@ -2,7 +2,7 @@ using System.Security.Claims;
 
 namespace TodoPro.Api.Services;
 
-public class CurrentUserService : ICurrentService
+public class CurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor _httpcontextAccessor;
     public CurrentUserService(IHttpContextAccessor httpContextAccessor)
