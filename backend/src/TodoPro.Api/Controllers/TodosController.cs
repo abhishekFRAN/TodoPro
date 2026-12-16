@@ -5,10 +5,12 @@ using TodoPro.Api.DTOs;
 using TodoPro.Api.Models;
 using TodoPro.Api.Services;
 using MongoDB.Bson;
+using Microsoft.AspNetCore.Authorization;
 namespace TodoPro.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class TodosController : ControllerBase
 {
     private readonly TodoService _todoService;
@@ -196,7 +198,7 @@ public class TodosController : ControllerBase
             response.Status = true;
             response.Message = "Trash Fetched Successfully";
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             response.AddError(ex);
         }
@@ -210,7 +212,7 @@ public class TodosController : ControllerBase
         try
         {
             var delete = await _todoService.PermanentDeleteAsync(id);
-            if(!delete)
+            if (!delete)
             {
                 response.AddError(
                     "ToDo Not Found",
@@ -222,7 +224,7 @@ public class TodosController : ControllerBase
             response.Status = true;
             response.Message = "Todo Permanently Deleted.";
         }
-        catch(Exception ex)
+        catch (Exception ex)
         {
             response.AddError(ex);
         }
@@ -230,10 +232,10 @@ public class TodosController : ControllerBase
     }
 
 
-private static bool IsValidObjectId(string id)
-{
-    return ObjectId.TryParse(id, out _);
-}
+    private static bool IsValidObjectId(string id)
+    {
+        return ObjectId.TryParse(id, out _);
+    }
 
 
 }

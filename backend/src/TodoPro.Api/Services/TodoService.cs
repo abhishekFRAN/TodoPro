@@ -8,12 +8,13 @@ namespace TodoPro.Api.Services;
 public class TodoService
 {
     private readonly IMongoCollection<Todo> _todos;
-    private const string DevelopmentUserId =
-        "000000000000000000000001";
+    // private const string DevelopmentUserId = "000000000000000000000001";
+    private readonly ICurrentUserService _currentUser;
 
-    public TodoService(IMongoCollection<Todo> todos)
+    public TodoService(IMongoCollection<Todo> todos, ICurrentUserService currentUser)
     {
         _todos = todos;
+        _currentUser = currentUser;
     }
     public async Task<Todo> CreateAsync(CreateTodoRequest request)
     {
@@ -22,7 +23,8 @@ public class TodoService
 
         var todo = new Todo
         {
-            UserId = DevelopmentUserId,
+            // UserId = DevelopmentUserId,
+            UserId = _currentUser.UserId,
             Title = request.Title.Trim(),
             Description = request.Description,
             Priority = request.Priority,
@@ -39,7 +41,7 @@ public class TodoService
     public async Task<List<Todo>> GetAllAsync()
     {
         return await _todos
-        .Find(x => x.UserId == DevelopmentUserId && !x.IsDeleted)
+        .Find(x => x.UserId == _currentUser.UserId && !x.IsDeleted)
         .ToListAsync();
     }
 
@@ -47,7 +49,7 @@ public class TodoService
     {
         return await _todos.Find(x =>
         x.Id == id &&
-        x.UserId == DevelopmentUserId &&
+        x.UserId == _currentUser.UserId &&
         !x.IsDeleted
         ).FirstOrDefaultAsync();
     }
@@ -60,7 +62,7 @@ public class TodoService
         }
         var filter = Builders<Todo>.Filter.And(
             Builders<Todo>.Filter.Eq(x => x.Id, id),
-            Builders<Todo>.Filter.Eq(x => x.UserId, DevelopmentUserId),
+            Builders<Todo>.Filter.Eq(x => x.UserId, _currentUser.UserId),
             Builders<Todo>.Filter.Eq(x => x.IsDeleted, false)
         );
 
@@ -80,7 +82,7 @@ public class TodoService
     {
         var filter = Builders<Todo>.Filter.And(
            Builders<Todo>.Filter.Eq(x => x.Id, id),
-           Builders<Todo>.Filter.Eq(x => x.UserId, DevelopmentUserId),
+           Builders<Todo>.Filter.Eq(x => x.UserId, _currentUser.UserId),
            Builders<Todo>.Filter.Eq(x => x.IsDeleted, false)
        );
         var update = Builders<Todo>.Update
@@ -96,7 +98,7 @@ public class TodoService
     {
         var filter = Builders<Todo>.Filter.And(
            Builders<Todo>.Filter.Eq(x => x.Id, id),
-           Builders<Todo>.Filter.Eq(x => x.UserId, DevelopmentUserId),
+           Builders<Todo>.Filter.Eq(x => x.UserId, _currentUser.UserId),
            Builders<Todo>.Filter.Eq(x => x.IsDeleted, true)
        );
 
@@ -115,10 +117,10 @@ public class TodoService
         var page = Math.Max(parameters.Page, 1);
         var pageSize = Math.Clamp(parameters.PageSize, 1, 100);
 
-        const string developmentUserId = "000000000000000000000001";
+        // const string developmentUserId = "000000000000000000000001";
 
         var filter = Builders<Todo>.Filter.And(
-            Builders<Todo>.Filter.Eq(x => x.UserId, developmentUserId),
+            Builders<Todo>.Filter.Eq(x => x.UserId, _currentUser.UserId),
             Builders<Todo>.Filter.Eq(x => x.IsDeleted, false)
         );
 
@@ -211,10 +213,10 @@ public class TodoService
     {
         var page = Math.Max(parameters.Page, 1);
         var pageSize = Math.Clamp(parameters.PageSize, 1, 100);
-        const string developmentUserId = "000000000000000000000001";
+        // const string developmentUserId = "000000000000000000000001";
 
         var filter = Builders<Todo>.Filter.And(
-       Builders<Todo>.Filter.Eq(x => x.UserId, developmentUserId),
+       Builders<Todo>.Filter.Eq(x => x.UserId, _currentUser.UserId),
        Builders<Todo>.Filter.Eq(x => x.IsDeleted, true)
    );
         if (!string.IsNullOrWhiteSpace(parameters.Search))
@@ -262,11 +264,11 @@ public class TodoService
 
     public async Task<bool> PermanentDeleteAsync(string id)
     {
-        const string developmentUserId = "000000000000000000000001";
+        // const string developmentUserId = "000000000000000000000001";
 
         var filter = Builders<Todo>.Filter.And(
             Builders<Todo>.Filter.Eq(x => x.Id, id),
-            Builders<Todo>.Filter.Eq(x => x.UserId, developmentUserId),
+            Builders<Todo>.Filter.Eq(x => x.UserId, _currentUser.UserId),
             Builders<Todo>.Filter.Eq(x => x.IsDeleted, true)
         );
 
@@ -274,7 +276,5 @@ public class TodoService
 
         return result.DeletedCount > 0;
     }
-
-
 
 }
