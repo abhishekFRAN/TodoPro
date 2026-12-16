@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using TodoPro.Api.Common.Responses;
 using TodoPro.Api.Middleware;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.OpenApi;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -51,7 +52,44 @@ builder.Services
 
 
 
-builder.Services.AddOpenApi();
+// builder.Services.AddOpenApi();   // swagger mai bearer autherization option ke lia following code add karna hoga
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        // 1. Register Bearer Authentication scheme
+        document.Components ??= new OpenApiComponents();
+
+        document.Components.SecuritySchemes ??=
+            new Dictionary<string, IOpenApiSecurityScheme>();
+
+        document.Components.SecuritySchemes["Bearer"] =
+            new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Description = "Enter your JWT token."
+            };
+
+        // 2. Tell Swagger to attach the token to API requests
+        foreach (var operation in document.Paths.Values
+                     .SelectMany(path => path.Operations))
+        {
+            operation.Value.Security ??= [];
+
+            operation.Value.Security.Add(
+                new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                }
+            );
+        }
+
+        return Task.CompletedTask;
+    });
+});
+
 
 var mongoSettings = builder.Configuration
     .GetSection("MongoDbSettings")
