@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Alert,
   Button,
@@ -81,6 +82,9 @@ export default function TodosPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [messageApi, contextHolder] = message.useMessage();
 
   const parameters: TodoQueryParameters = {
@@ -110,6 +114,15 @@ export default function TodosPage() {
 
     setModalOpen(true);
   };
+
+  useEffect(() => {
+    const state = location.state as { openCreateModal?: boolean } | null;
+
+    if (state?.openCreateModal) {
+      openCreateModal();
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   const openEditModal = (todo: Todo) => {
     setEditingTodo(todo);

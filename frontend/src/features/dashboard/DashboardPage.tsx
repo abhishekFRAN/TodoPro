@@ -63,7 +63,12 @@ export default function DashboardPage() {
             View My Todos
           </Button>
 
-          <Button icon={<PlusOutlined />} onClick={() => navigate("/todos")}>
+          <Button
+            icon={<PlusOutlined />}
+            onClick={() =>
+              navigate("/todos", { state: { openCreateModal: true } })
+            }
+          >
             Create a Todo
           </Button>
         </Space>
