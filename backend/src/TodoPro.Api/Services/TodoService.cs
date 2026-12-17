@@ -152,10 +152,13 @@ public class TodoService
             );
         }
 
-        filter &= Builders<Todo>.Filter.Eq(
-            x => x.Priority,
-            parameters.Priority
-        );
+        if (parameters.Priority.HasValue)
+        {
+            filter &= Builders<Todo>.Filter.Eq(
+                x => x.Priority,
+                parameters.Priority.Value
+            );
+        }
 
         var sort = parameters.SortBy.ToLowerInvariant() switch
         {

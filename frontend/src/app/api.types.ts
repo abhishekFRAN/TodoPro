@@ -11,7 +11,7 @@ export interface ApiResponse<T> {
 }
 
 export interface PageResult<T> {
-  item: T[];
+  items: T[];
   totalRecords: number;
   page: number;
   pageSize: number;

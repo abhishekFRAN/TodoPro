@@ -4,7 +4,10 @@ import LoginPage from "../features/auth/pages/LoginPage";
 import RegisterPage from "../features/auth/pages/RegisterPage";
 import DashboardPage from "../features/dashboard/DashboardPage";
 import TodosPage from "../features/todos/pages/TodosPage";
+import TrashPage from "../features/trash/TrashPage";
+
 import ProtectedRoute from "../components/routes/ProtectedRoute";
+import AppLayout from "../components/layout/AppLayout";
 
 const router = createBrowserRouter([
   {
@@ -23,12 +26,21 @@ const router = createBrowserRouter([
     element: <ProtectedRoute />,
     children: [
       {
-        path: "/dashboard",
-        element: <DashboardPage />,
-      },
-      {
-        path: "/todos",
-        element: <TodosPage />,
+        element: <AppLayout />,
+        children: [
+          {
+            path: "/dashboard",
+            element: <DashboardPage />,
+          },
+          {
+            path: "/todos",
+            element: <TodosPage />,
+          },
+          {
+            path: "/trash",
+            element: <TrashPage />,
+          },
+        ],
       },
     ],
   },
