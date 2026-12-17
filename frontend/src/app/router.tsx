@@ -1,31 +1,10 @@
-
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
-function LoginPage() {
-  return <h1>Login Page</h1>;
-}
-
-function RegisterPage() {
-  return <h1>Register Page</h1>;
-}
-
-function DashboardPage() {
-  return <h1>Dashboard Page</h1>;
-}
-
-function TodosPage() {
-  return <h1>Todos Page</h1>;
-}
-
-function ProtectedRoute() {
-  const token = localStorage.getItem("accessToken");
-
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <DashboardPage />;
-}
+import LoginPage from "../features/auth/pages/LoginPage";
+import RegisterPage from "../features/auth/pages/RegisterPage";
+import DashboardPage from "../features/dashboard/DashboardPage";
+import TodosPage from "../features/todos/pages/TodosPage";
+import ProtectedRoute from "../components/routes/ProtectedRoute";
 
 const router = createBrowserRouter([
   {
@@ -41,12 +20,17 @@ const router = createBrowserRouter([
     element: <RegisterPage />,
   },
   {
-    path: "/dashboard",
     element: <ProtectedRoute />,
-  },
-  {
-    path: "/todos",
-    element: <TodosPage />,
+    children: [
+      {
+        path: "/dashboard",
+        element: <DashboardPage />,
+      },
+      {
+        path: "/todos",
+        element: <TodosPage />,
+      },
+    ],
   },
 ]);
 
