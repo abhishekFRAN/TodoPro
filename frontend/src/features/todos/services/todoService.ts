@@ -58,4 +58,43 @@ export const todoService = {
 
     return unwrap(response.data);
   },
+
+  getTrash: async (
+    parameters: TodoQueryParameters
+  ): Promise<PageResult<Todo>> => {
+    const response = await axiosInstance.get<ApiResponse<PageResult<Todo>>>(
+      "/todos/trash",
+      { params: parameters }
+    );
+
+    if (!response.data.status || !response.data.result) {
+      throw new Error(response.data.message || "Failed to load Trash.");
+    }
+
+    return response.data.result;
+  },
+
+  restore: async (id: string): Promise<boolean> => {
+    const response = await axiosInstance.patch<ApiResponse<boolean>>(
+      `/todos/${id}/restore`
+    );
+
+    if (!response.data.status) {
+      throw new Error(response.data.message || "Failed to restore Todo.");
+    }
+
+    return response.data.result ?? false;
+  },
+
+  permanentDelete: async (id: string): Promise<boolean> => {
+    const response = await axiosInstance.delete<ApiResponse<boolean>>(
+      `/todos/${id}/permanent`
+    );
+    if (!response.data.status) {
+      throw new Error(
+        response.data.message || "Failed to permanently delete Todo."
+      );
+    }
+    return response.data.result ?? false;
+  },
 };

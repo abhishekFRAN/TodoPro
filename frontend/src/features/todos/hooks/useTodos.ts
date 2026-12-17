@@ -62,3 +62,34 @@ export function useDeleteTodo() {
     },
   });
 }
+
+export const useTrash = (parameters: TodoQueryParameters) => {
+  return useQuery({
+    queryKey: ["todos", "trash", parameters],
+    queryFn: () => todoService.getTrash(parameters),
+  });
+};
+
+export const useRestoreTodo = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => todoService.restore(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["todos"] }),
+      ]);
+    },
+  });
+};
+
+export const usePermanentDeleteTodo = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => todoService.permanentDelete(id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["todos"] });
+    },
+  });
+};
