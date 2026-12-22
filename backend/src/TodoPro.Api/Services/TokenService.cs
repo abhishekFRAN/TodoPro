@@ -11,39 +11,74 @@ namespace TodoPro.Api.Services;
 
 public sealed class TokenService
 {
-    private readonly JwtSettings _settings;
+    private readonly TokenSettings _settings;
 
-    public TokenService(IOptions<JwtSettings> options) => _settings = options.Value;
-
-    public (string Token, DateTime ExpiresAtUtc) CreateAccessToken(AppUser user)
+    public TokenService(IOptions<TokenSettings> options)
     {
-        var now = DateTime.UtcNow;
-        var expires = now.AddMinutes(_settings.AccessTokenMinutes);
+        _settings = options.Value;
+    }
+
+    public string GenerateAccessToken(AppUser user)
+    {
+        var expiresAt = DateTime.UtcNow.AddMinutes(
+            _settings.AccessTokenMinutes
+        );
+
         var claims = new List<Claim>
         {
-            new(JwtRegisteredClaimNames.Sub, user.Id!),
             new(ClaimTypes.NameIdentifier, user.Id!),
             new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.Email, user.Email),
             new(ClaimTypes.Role, user.Role)
         };
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        var jwt = new JwtSecurityToken(
+        var key = new SymmetricSecurityKey(
+            Encoding.UTF8.GetBytes(_settings.Key)
+        );
+
+        var credentials = new SigningCredentials(
+            key,
+            SecurityAlgorithms.HmacSha256
+        );
+
+        var token = new JwtSecurityToken(
             issuer: _settings.Issuer,
             audience: _settings.Audience,
             claims: claims,
-            notBefore: now,
-            expires: expires,
-            signingCredentials: credentials);
+            expires: expiresAt,
+            signingCredentials: credentials
+        );
 
-        return (new JwtSecurityTokenHandler().WriteToken(jwt), expires);
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-    public static string CreateRefreshToken()
-        => Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+    public string GenerateRefreshToken()
+    {
+        var randomBytes = RandomNumberGenerator.GetBytes(64);
 
-    public static string HashRefreshToken(string token)
-        => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        return Convert.ToBase64String(randomBytes);
+    }
+
+    public string HashRefreshToken(string token)
+    {
+        var bytes = SHA256.HashData(
+            Encoding.UTF8.GetBytes(token)
+        );
+
+        return Convert.ToHexString(bytes);
+    }
+
+    public DateTime GetAccessTokenExpiry()
+    {
+        return DateTime.UtcNow.AddMinutes(
+            _settings.AccessTokenMinutes
+        );
+    }
+
+    public DateTime GetRefreshTokenExpiry()
+    {
+        return DateTime.UtcNow.AddDays(
+            _settings.RefreshTokenDays
+        );
+    }
 }

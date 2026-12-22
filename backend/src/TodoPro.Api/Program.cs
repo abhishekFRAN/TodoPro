@@ -11,6 +11,7 @@ using TodoPro.Api.Common.Responses;
 using TodoPro.Api.Middleware;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.OpenApi;
+using System.Security.Claims;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -104,6 +105,7 @@ var mongoSettings = builder.Configuration
         "MongoDB configuration is missing."
     );
 
+
 builder.Services.AddSingleton<IMongoClient>(_ =>
     new MongoClient(mongoSettings.ConnectionString)
 );
@@ -129,31 +131,62 @@ builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddSingleton<PasswordHasher<AppUser>>();
 
+builder.Services.Configure<TokenSettings>(
+builder.Configuration.GetSection("Jwt")
+);
+
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<RefreshToken>();
 builder.Services.AddScoped<AuthService>();
 
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+});
+
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         var jwtKey = builder.Configuration["Jwt:Key"]
-            ?? throw new InvalidOperationException("JWT key is missing.");
+            ?? throw new InvalidOperationException(
+                "JWT key is missing.");
 
-        options.TokenValidationParameters = new TokenValidationParameters
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = builder.Configuration["Jwt:Issuer"],
+
+                ValidateAudience = true,
+                ValidAudience = builder.Configuration["Jwt:Audience"],
+
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(
+                    Encoding.UTF8.GetBytes(jwtKey)
+                ),
+
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero,
+
+                NameClaimType = ClaimTypes.Name,
+                RoleClaimType = ClaimTypes.Role
+            };
+
+        options.Events = new JwtBearerEvents
         {
-            ValidateIssuer = true,
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            OnMessageReceived = context =>
+            {
+                context.Token = context.Request.Cookies[
+                    "todopro_access"
+                ];
 
-            ValidateAudience = true,
-            ValidAudience = builder.Configuration["Jwt:Audience"],
-
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(jwtKey)
-            ),
-
-            ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
+                return Task.CompletedTask;
+            }
         };
     });
+
 
 
 var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"]
@@ -163,14 +196,15 @@ var allowedOrigins = (builder.Configuration["CORS_ALLOWED_ORIGINS"]
     .Select(origin => origin.TrimEnd('/'))
     .ToArray();
 
-builder.Services.AddCors(Options =>
+builder.Services.AddCors(options =>
 {
-    Options.AddPolicy("Frontend", policy =>
+    options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins(allowedOrigins)
+            .WithOrigins("http://localhost:5173")
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            .AllowCredentials();
     });
 });
 var app = builder.Build();
@@ -190,6 +224,7 @@ if (app.Environment.IsDevelopment())
      });
 }
 
+app.UseHttpsRedirection();
 
 app.UseCors("Frontend");
 

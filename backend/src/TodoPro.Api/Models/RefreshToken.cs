@@ -16,10 +16,5 @@ public sealed class RefreshToken
     public DateTime ExpiresAtUtc { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
     public string? ReplacedByTokenHash { get; set; }
-    public string? RevocationReason { get; set; }
-    public string? CreatedByIp { get; set; }
-    public string? RevokedByIp { get; set; }
 
-    [BsonIgnore]
-    public bool IsActive => RevokedAtUtc is null && DateTime.UtcNow < ExpiresAtUtc;
 }
