@@ -1,56 +1,93 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 
 import type { AuthResponse } from "../types/auth.types";
+import { authService } from "../services/authService";
 
 interface AuthContextType {
   user: AuthResponse | null;
   isAuthenticated: boolean;
-  login: (authData: AuthResponse) => void;
-  logout: () => void;
+  isLoading: boolean;
+  login: (user: AuthResponse) => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-function getStoredUser(): AuthResponse | null {
-  const storedUser = localStorage.getItem("authUser");
-
-  if (!storedUser) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(storedUser) as AuthResponse;
-  } catch {
-    localStorage.removeItem("authUser");
-    localStorage.removeItem("accessToken");
-    return null;
-  }
-}
 
 interface AuthProviderProps {
   children: ReactNode;
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
-  const [user, setUser] = useState<AuthResponse | null>(getStoredUser);
+  const [user, setUser] = useState<AuthResponse | null>(null);
+
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      try {
+        const currentUser = await authService.getMe();
+
+        if (active) {
+          setUser(currentUser);
+        }
+      } catch {
+        if (active) {
+          setUser(null);
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    restoreSession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setUser(null);
+      window.location.replace("/login");
+    };
+
+    window.addEventListener("todopro:session-expired", handleSessionExpired);
+
+    return () => {
+      window.removeEventListener(
+        "todopro:session-expired",
+        handleSessionExpired
+      );
+    };
+  }, []);
 
   const login = (authData: AuthResponse) => {
-    localStorage.setItem("accessToken", authData.accessToken);
-    localStorage.setItem("authUser", JSON.stringify(authData));
-
     setUser(authData);
   };
 
-  const logout = () => {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("authUser");
-
-    setUser(null);
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } finally {
+      setUser(null);
+    }
   };
 
   const value: AuthContextType = {
     user,
-    isAuthenticated: Boolean(user && localStorage.getItem("accessToken")),
+    isAuthenticated: Boolean(user),
+    isLoading,
     login,
     logout,
   };

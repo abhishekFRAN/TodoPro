@@ -13,6 +13,5 @@ export interface AuthResponse {
   UserId: string;
   name: string;
   email: string;
-  accessToken: string;
-  expireAt: string;
+  role: "USER" | "ADMIN";
 }

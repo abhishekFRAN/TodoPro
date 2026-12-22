@@ -26,7 +26,7 @@ if (!string.IsNullOrWhiteSpace(port))
 // builder.Services.AddControllers();
 
 builder.Services
-    .AddControllers()
+    .AddControllersWithViews()
     .ConfigureApiBehaviorOptions(options =>
     {
         options.InvalidModelStateResponseFactory = context =>
@@ -138,6 +138,7 @@ builder.Configuration.GetSection("Jwt")
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<RefreshToken>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<RefreshTokenService>();
 
 builder.Services.AddAntiforgery(options =>
 {

@@ -11,6 +11,7 @@ namespace TodoPro.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "ADMIN")]
+[AutoValidateAntiforgeryToken]
 public class AdminController : ControllerBase
 {
     private readonly IMongoCollection<AppUser> _users;

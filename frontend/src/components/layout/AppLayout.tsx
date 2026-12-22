@@ -43,10 +43,25 @@ export default function AppLayout() {
       icon: <DeleteOutlined />,
       label: "Trash",
     },
-  ];
 
-  const handleLogout = () => {
-    logout();
+    ...(user?.role === "ADMIN"
+      ? [
+          {
+            key: "/admin",
+            icon: <UserOutlined />,
+            label: "Admin Dashboard",
+          },
+          {
+            key: "/admin/users",
+            icon: <UserOutlined />,
+            label: "Manage Users",
+          },
+        ]
+      : []),
+  ];
+  const handleLogout = async () => {
+    await logout();
+
     navigate("/login", { replace: true });
   };
 

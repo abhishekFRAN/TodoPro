@@ -11,6 +11,7 @@ namespace TodoPro.Api.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
+[AutoValidateAntiforgeryToken]
 public class TodosController : ControllerBase
 {
     private readonly TodoService _todoService;
