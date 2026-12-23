@@ -14,7 +14,6 @@ import {
 } from "antd";
 import {
   DeleteOutlined,
-  ReloadOutlined,
   UndoOutlined,
 } from "@ant-design/icons";
 import type { TableProps } from "antd";
@@ -48,6 +47,7 @@ export default function TrashPage() {
 
   const restoreMutation = useRestoreTodo();
   const permanentDeleteMutation = usePermanentDeleteTodo();
+  const isMutating = restoreMutation.isPending || permanentDeleteMutation.isPending;
 
   const handleRestore = async (id: string) => {
     try {
@@ -126,6 +126,7 @@ export default function TrashPage() {
             icon={<UndoOutlined />}
             loading={restoreMutation.isPending}
             onClick={() => handleRestore(record.id)}
+            disabled={isMutating}
           >
             Restore
           </Button>
@@ -136,6 +137,7 @@ export default function TrashPage() {
             okText="Delete permanently"
             okButtonProps={{ danger: true }}
             cancelText="Cancel"
+            disabled={isMutating}
             onConfirm={() => handlePermanentDelete(record.id)}
           >
             <Button
@@ -143,6 +145,7 @@ export default function TrashPage() {
               danger
               icon={<DeleteOutlined />}
               loading={permanentDeleteMutation.isPending}
+              disabled={isMutating}
             >
               Delete
             </Button>

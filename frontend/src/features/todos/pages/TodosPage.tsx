@@ -106,6 +106,7 @@ export default function TodosPage() {
   const createMutation = useCreateTodo();
   const updateMutation = useUpdateTodo();
   const deleteMutation = useDeleteTodo();
+  const isSaving = createMutation.isPending || updateMutation.isPending;
 
   const openCreateModal = () => {
     setEditingTodo(null);
@@ -304,6 +305,7 @@ export default function TodosPage() {
             type="text"
             icon={<EditOutlined />}
             onClick={() => openEditModal(todo)}
+            disabled={deleteMutation.isPending}
           />
 
           <Popconfirm
@@ -311,9 +313,10 @@ export default function TodosPage() {
             description="You can restore it later."
             okText="Move to Trash"
             cancelText="Cancel"
+            disabled={deleteMutation.isPending}
             onConfirm={() => handleDelete(todo.id)}
           >
-            <Button danger type="text" icon={<DeleteOutlined />} />
+            <Button danger type="text" icon={<DeleteOutlined />} disabled={deleteMutation.isPending} />
           </Popconfirm>
         </Space>
       ),
@@ -432,9 +435,12 @@ export default function TodosPage() {
       <Modal
         title={editingTodo ? "Edit Todo" : "Create Todo"}
         open={modalOpen}
-        onCancel={() => setModalOpen(false)}
+        onCancel={() => !isSaving && setModalOpen(false)}
         onOk={handleSave}
-        confirmLoading={createMutation.isPending || updateMutation.isPending}
+        confirmLoading={isSaving}
+        cancelButtonProps={{ disabled: isSaving }}
+        closable={!isSaving}
+        maskClosable={!isSaving}
         okText={editingTodo ? "Save Changes" : "Create"}
         destroyOnHidden
       >
