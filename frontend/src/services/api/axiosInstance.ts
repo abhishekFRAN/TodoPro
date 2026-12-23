@@ -54,8 +54,17 @@ axiosInstance.interceptors.request.use(async (config) => {
 });
 
 axiosInstance.interceptors.response.use(
-  (response) => response,
-
+  (response) => {
+    const url = response.config.url ?? "";
+    if (
+      url.includes("/auth/login") ||
+      url.includes("/auth/register") ||
+      url.includes("/auth/logout")
+    ) {
+      csrfToken = null;
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as
       | (InternalAxiosRequestConfig & { _retry?: boolean })
@@ -89,6 +98,7 @@ axiosInstance.interceptors.response.use(
               },
             }
           );
+          csrfToken = null;
         })().finally(() => {
           refreshPromise = null;
         });

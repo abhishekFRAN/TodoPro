@@ -438,7 +438,7 @@ export default function TodosPage() {
         okText={editingTodo ? "Save Changes" : "Create"}
         destroyOnHidden
       >
-        <Form form={form} layout="vertical" requiredMark={false}>
+        <Form form={form} layout="vertical" >
           <Form.Item
             label="Title"
             name="title"

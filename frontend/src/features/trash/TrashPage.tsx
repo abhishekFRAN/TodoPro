@@ -44,7 +44,7 @@ export default function TrashPage() {
     sortDirection: "desc" as const,
   };
 
-  const { data, isLoading, isError, refetch } = useTrash(queryParameters);
+  const { data, isLoading, isError } = useTrash(queryParameters);
 
   const restoreMutation = useRestoreTodo();
   const permanentDeleteMutation = usePermanentDeleteTodo();
