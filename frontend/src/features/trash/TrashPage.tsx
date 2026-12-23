@@ -167,9 +167,9 @@ export default function TrashPage() {
             </Text>
           </div>
 
-          <Button icon={<ReloadOutlined />} onClick={() => refetch()}>
+          {/* <Button icon={<ReloadOutlined />} onClick={() => refetch()}>
             Refresh
-          </Button>
+          </Button> */}
         </div>
 
         <Alert

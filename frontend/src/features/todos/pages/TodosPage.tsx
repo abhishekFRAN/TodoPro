@@ -218,6 +218,23 @@ export default function TodosPage() {
     }
   };
 
+  const getDisabledTime = (selectedDate: Dayjs | null) => {
+    const now = dayjs();
+
+    if (!selectedDate || !selectedDate.isSame(now, "day")) {
+      return {};
+    }
+    const currentHour = now.hour();
+    const currentMinute = now.minute();
+
+    return {
+      disabledHours: () =>
+        Array.from({ length: currentHour }, (_, hour) => hour),
+      disabledMinutes: (selectedHour: number) =>
+        selectedHour === currentHour ? Array.from({ length: currentMinute }, (_, minute) => minute) : [],
+    };
+  };
+
   const columns: TableProps<Todo>["columns"] = [
     {
       title: "Title",
@@ -483,6 +500,7 @@ export default function TodosPage() {
               disabledDate={(current) =>
                 Boolean(current.isBefore(dayjs().startOf("day")))
               }
+              disabledTime={getDisabledTime}
             />
           </Form.Item>
         </Form>

@@ -57,7 +57,7 @@ export function useDeleteTodo() {
 
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: todoKeys.lists(),
+        queryKey: todoKeys.all,
       });
     },
   });
