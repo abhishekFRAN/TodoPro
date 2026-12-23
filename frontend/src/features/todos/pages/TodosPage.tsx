@@ -42,6 +42,7 @@ import {
   useUpdateTodo,
   useDeleteTodo,
 } from "../hooks/useTodos";
+import { useDebounce } from "../../../hooks/useDebounce";
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
@@ -71,8 +72,8 @@ export default function TodosPage() {
 
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [search, setSearch] = useState("");
   const [searchInput, setSearchInput] = useState("");
+  const debouncedSearch = useDebounce(searchInput, 400);
   const [status, setStatus] = useState<TodoStatus | undefined>();
   const [priority, setPriority] = useState<TodoPriority | undefined>();
 
@@ -82,6 +83,10 @@ export default function TodosPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
 
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch]);
+
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -90,7 +95,7 @@ export default function TodosPage() {
   const parameters: TodoQueryParameters = {
     page,
     pageSize,
-    search: search || undefined,
+    search: debouncedSearch.trim() || undefined,
     status,
     priority,
     sortBy,
@@ -329,20 +334,8 @@ export default function TodosPage() {
               allowClear
               style={{ width: 240 }}
               onChange={(event) => setSearchInput(event.target.value)}
-              onPressEnter={() => {
-                setPage(1);
-                setSearch(searchInput.trim());
-              }}
-            />
 
-            <Button
-              onClick={() => {
-                setPage(1);
-                setSearch(searchInput.trim());
-              }}
-            >
-              Search
-            </Button>
+            />
 
             <Select
               placeholder="Filter status"
@@ -377,7 +370,6 @@ export default function TodosPage() {
             <Button
               onClick={() => {
                 setSearchInput("");
-                setSearch("");
                 setStatus(undefined);
                 setPriority(undefined);
                 setPage(1);
@@ -488,6 +480,9 @@ export default function TodosPage() {
               style={{ width: "100%" }}
               showTime
               format="DD MMM YYYY HH:mm"
+              disabledDate={(current) =>
+                Boolean(current.isBefore(dayjs().startOf("day")))
+              }
             />
           </Form.Item>
         </Form>

@@ -15,18 +15,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/context/AuthContext";
 import { adminService } from "../services/adminServices";
 import type { AdminUser } from "../types/admin.types";
-
+import { SearchOutlined } from "@ant-design/icons";
+import { useDebounce } from "../../../hooks/useDebounce";
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 400);
 
   const queryClient = useQueryClient();
 
   const [messageApi, contextHolder] = message.useMessage();
 
   const { data = [], isLoading } = useQuery({
-    queryKey: ["admin", "users", search],
-    queryFn: () => adminService.getUsers(search),
+    queryKey: ["admin", "users", debouncedSearch],
+    queryFn: () => adminService.getUsers(debouncedSearch),
   });
 
   const roleMutation = useMutation({
@@ -144,10 +146,12 @@ export default function AdminUsersPage() {
       <Space direction="vertical" size="large" style={{ width: "100%" }}>
         <Typography.Title level={3}>User Management</Typography.Title>
 
-        <Input.Search
+        <Input
           placeholder="Search users by name or email"
+          prefix={<SearchOutlined />}
           allowClear
-          onSearch={setSearch}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
           style={{ maxWidth: 400 }}
         />
 
