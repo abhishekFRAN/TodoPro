@@ -10,7 +10,7 @@ export interface LoginRequest {
 }
 
 export interface AuthResponse {
-  UserId: string;
+  userId: string;
   name: string;
   email: string;
   role: "USER" | "ADMIN";

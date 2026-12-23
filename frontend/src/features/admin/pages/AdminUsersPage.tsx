@@ -12,11 +12,12 @@ import {
 } from "antd";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { useAuth } from "../../auth/context/AuthContext";
 import { adminService } from "../services/adminServices";
 import type { AdminUser } from "../types/admin.types";
 
 export default function AdminUsersPage() {
+  const { user: currentUser } = useAuth();
   const [search, setSearch] = useState("");
 
   const queryClient = useQueryClient();
@@ -45,8 +46,8 @@ export default function AdminUsersPage() {
       });
     },
 
-    onError: () => {
-      messageApi.error("Unable to update role.");
+    onError: (error: Error) => {
+      messageApi.error(error.message || "Unable to update role.");
     },
   });
 
@@ -62,8 +63,8 @@ export default function AdminUsersPage() {
       });
     },
 
-    onError: () => {
-      messageApi.error("Unable to update account status.");
+    onError: (error: Error) => {
+      messageApi.error(error.message || "Unable to update account status.");
     },
   });
 
@@ -84,6 +85,7 @@ export default function AdminUsersPage() {
       render: (_: unknown, record: AdminUser) => (
         <Select
           value={record.role}
+          disabled={record.userId === currentUser?.userId}
           style={{ width: 110 }}
           options={[
             { value: "USER", label: "USER" },
@@ -117,6 +119,7 @@ export default function AdminUsersPage() {
               ? "Deactivate this account?"
               : "Activate this account?"
           }
+          disabled={record.userId === currentUser?.userId}
           onConfirm={() =>
             statusMutation.mutate({
               userId: record.userId,
@@ -126,6 +129,7 @@ export default function AdminUsersPage() {
         >
           <Switch
             checked={record.isActive}
+            disabled={record.userId === currentUser?.userId}
             loading={statusMutation.isPending}
           />
         </Popconfirm>

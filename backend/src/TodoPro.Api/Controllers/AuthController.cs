@@ -11,7 +11,6 @@ namespace TodoPro.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
@@ -152,17 +151,16 @@ public class AuthController : ControllerBase
         });
     }
 
-    private void SetAuthCookies(IssuedSession session)
+      private void SetAuthCookies(IssuedSession session)
     {
-        var secure = !HttpContext.Request.IsHttps
-            ? false
-            : true;
+        var isHttps = HttpContext.Request.IsHttps;
+        var sameSite = isHttps ? SameSiteMode.None : SameSiteMode.Lax;
 
         var accessOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = secure,
-            SameSite = SameSiteMode.Lax,
+            Secure = isHttps,
+            SameSite = sameSite,
             Expires = session.AccessTokenExpiresAt,
             Path = "/"
         };
@@ -170,8 +168,8 @@ public class AuthController : ControllerBase
         var refreshOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = secure,
-            SameSite = SameSiteMode.Lax,
+            Secure = isHttps,
+            SameSite = sameSite,
             Expires = session.RefreshTokenExpiresAt,
             Path = "/api/auth"
         };
@@ -191,18 +189,21 @@ public class AuthController : ControllerBase
 
     private void ClearAuthCookies()
     {
+        var isHttps = Request.IsHttps;
+        var sameSite = isHttps ? SameSiteMode.None : SameSiteMode.Lax;
+
         Response.Cookies.Delete("todopro_access", new CookieOptions
         {
             Path = "/",
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax
+            Secure = isHttps,
+            SameSite = sameSite
         });
 
         Response.Cookies.Delete("todopro_refresh", new CookieOptions
         {
             Path = "/api/auth",
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax
+            Secure = isHttps,
+            SameSite = sameSite
         });
     }
 
