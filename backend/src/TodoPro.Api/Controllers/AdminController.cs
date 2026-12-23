@@ -56,7 +56,7 @@ public class AdminController : ControllerBase
             UserId = x.Id!,
             Name = x.Name,
             Email = x.Email,
-            Role = string.IsNullOrWhiteSpace(x.Role) ? "USER" : x.Role,
+            Role = string.IsNullOrWhiteSpace(x.Role) ? "USER" : x.Role.ToUpperInvariant(),
             IsActive = x.IsActive,
             CreatedAt = x.CreatedAt
         }).ToList();
@@ -136,9 +136,10 @@ public class AdminController : ControllerBase
         var totalUsers = await _users.CountDocumentsAsync(
             Builders<AppUser>.Filter.Empty
         );
-        var activeUsers = await _users.CountDocumentsAsync(
-            x => x.IsActive
+        var inactiveUsers = await _users.CountDocumentsAsync(
+            x => x.IsActive == false
         );
+        var activeUsers = totalUsers - inactiveUsers;
 
         var totalTodos = await _todos.CountDocumentsAsync(
             Builders<Todo>.Filter.Empty
@@ -149,7 +150,7 @@ public class AdminController : ControllerBase
             {
                 totalUsers,
                 activeUsers,
-                inactiveUsers = totalUsers - activeUsers,
+                inactiveUsers,
                 totalTodos
             },
             "Admin Statistics fetched."
